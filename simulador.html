@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Terminal Linux Profissional</title>
+    <style>
+        :root {
+            /* Cores Estilo Ubuntu/Linux Terminal */
+            --bg-color: #300a24; /* Roxo clássico do terminal Ubuntu */
+            --panel-bg: rgba(48, 10, 36, 0.98);
+            --border-color: #5e2750;
+            --accent-blue: #34e2e2;
+            --accent-green: #8ae234; /* Verde Terminal */
+            --accent-orange: #fdbd2e; /* Âmbar */
+            --accent-red: #ef2929;
+            --text-main: #eeeeec;
+            --text-dim: #ad7fa8;
+        }
+
+        body {
+            background-color: #1a0614;
+            background-image: linear-gradient(135deg, #300a24 0%, #1a0614 100%);
+            color: var(--text-main);
+            font-family: 'Ubuntu Mono', 'Consolas', monospace;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            box-sizing: border-box;
+            padding: 20px;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        /* Scrollbar Estilo Linux */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #2c001e; }
+        ::-webkit-scrollbar-thumb { background: #5e2750; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #772953; }
+
+        /* Estrutura de Painéis */
+        .glass-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+
+        #help-container { flex: 2.5; }
+        #terminal-container { flex: 5; border-color: #4e143c; }
+        #log-container { flex: 2.5; }
+
+        /* Cabeçalhos Estilo Janela Linux */
+        .panel-header {
+            padding: 10px 15px;
+            background: linear-gradient(to bottom, #5e2750, #4e143c);
+            border-bottom: 1px solid #300a24;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #dfdbd2;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-radius: 8px 8px 0 0;
+        }
+
+        /* Estilos do Painel de Ajuda */
+        .help-content { padding: 15px; overflow-y: auto; flex-grow: 1; }
+        .help-category {
+            color: var(--accent-orange);
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 3px;
+        }
+
+        .cmd-badge {
+            background-color: rgba(255,255,255,0.05);
+            color: var(--text-main);
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-size: 0.85rem;
+            margin: 4px;
+            display: inline-block;
+            cursor: pointer;
+            transition: all 0.1s;
+            border: 1px solid transparent;
+        }
+        .cmd-badge:hover {
+            background-color: var(--accent-orange);
+            color: #300a24;
+        }
+
+        /* Estilos do Terminal */
+        .terminal-content {
+            padding: 15px;
+            flex-grow: 1;
+            overflow-y: auto;
+            font-size: 15px;
+            background-color: #300a24;
+        }
+        .linha { margin-bottom: 4px; line-height: 1.5; white-space: pre-wrap; }
+        .prompt-text { color: var(--accent-green); font-weight: bold; }
+        .user-at-host { color: var(--accent-green); }
+        .path-text { color: var(--accent-blue); }
+        
+        .input-area {
+            padding: 10px 15px;
+            background: #2c001e;
+            display: flex;
+            align-items: center;
+        }
+        input[type="text"] {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 15px;
+            flex-grow: 1;
+            outline: none;
+        }
+
+        /* Estilos da Auditoria */
+        .log-content { padding: 15px; flex-grow: 1; overflow-y: auto; background: #2c001e; }
+        .log-entry {
+            border-bottom: 1px solid #300a24;
+            padding: 8px 0;
+            font-size: 12px;
+        }
+        .log-time { color: var(--text-dim); margin-right: 8px; }
+        .log-cmd { color: var(--accent-orange); }
+
+        .log-actions { padding: 10px; display: flex; gap: 8px; background: #2c001e; border-radius: 0 0 8px 8px; }
+        button {
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.75rem;
+            border: 1px solid #5e2750;
+            background: #4e143c;
+            color: white;
+            flex: 1;
+        }
+        button:hover { background: #772953; }
+
+        @media (max-width: 1000px) {
+            body { flex-direction: column; height: auto; overflow-y: auto; }
+            .glass-panel { height: 450px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAINEL ESQUERDO -->
+    <div id="help-container" class="glass-panel">
+        <div class="panel-header"><span>📁</span> Biblioteca de Comandos</div>
+        <div class="help-content">
+            <div class="help-category">Navegação e Ficheiros</div>
+            <div id="cmds-fs"></div>
+            
+            <div class="help-category">Rede</div>
+            <div id="cmds-net"></div>
+
+            <div class="help-category">Sistema e Processos</div>
+            <div id="cmds-util"></div>
+        </div>
+    </div>
+
+    <!-- PAINEL CENTRAL -->
+    <div id="terminal-container" class="glass-panel" onclick="focarInput()">
+        <div class="panel-header"><span>>_</span> Console Ativo - bash</div>
+        <div class="terminal-content" id="terminal-view">
+            <div class="linha" style="color: var(--accent-orange);">Simulador de Terminal Linux v2.4 (Ubuntu Style)</div>
+            <div class="linha">Dica: Use 'help' para ver os comandos ou clique à esquerda.</div>
+            <div id="output"></div>
+        </div>
+        <div class="input-area">
+            <span class="prompt-text"><span class="user-at-host">user@linux</span>:<span class="path-text">~</span>$</span>&nbsp;
+            <input type="text" id="comandoInput" autocomplete="off" autofocus spellcheck="false">
+        </div>
+    </div>
+
+    <!-- PAINEL DIREITO -->
+    <div id="log-container" class="glass-panel">
+        <div class="panel-header"><span>⚙️</span> Logs de Sistema</div>
+        <div class="log-content" id="log-view">
+            <div style="color: var(--text-dim); font-size: 12px;">A aguardar comandos...</div>
+        </div>
+        <div class="log-actions">
+            <button onclick="limparLog()">Limpar</button>
+            <button onclick="baixarLog()">Extrair</button>
+        </div>
+    </div>
+
+    <script>
+        const comandosRespostas = {
+            "ls": "Documents/  Downloads/  Music/  Pictures/  Videos/  scripts/  secret.txt",
+            "pwd": "/home/user",
+            "cd": "Acesso ao diretório confirmado.",
+            "mkdir": "Diretório criado.",
+            "rmdir": "Diretório removido.",
+            "rm": "Ficheiro eliminado.",
+            "cp": "Ficheiro copiado.",
+            "mv": "Ficheiro movido.",
+            "touch": "Ficheiro criado.",
+            "cat": "Conteúdo: Este é um ambiente simulado de alta fidelidade.",
+            "chmod": "Permissões alteradas com sucesso.",
+            "chown": "Proprietário alterado.",
+            "df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        40G   12G   28G  30% /",
+            "du": "4.0K\t./scripts\n12K\t.",
+            "ping": "PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.\n64 bytes from 8.8.8.8: icmp_seq=1 ttl=117 time=14.2 ms",
+            "ip": "1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN\n2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> inet 192.168.1.15/24",
+            "ifconfig": "eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500\n        inet 192.168.1.15  netmask 255.255.255.0",
+            "netstat": "Active Internet connections (w/o servers)\nProto Recv-Q Send-Q Local Address           Foreign Address         State",
+            "ss": "Netid State      Recv-Q Send-Q Local Address:Port  Peer Address:Port",
+            "traceroute": "1  gateway (192.168.1.1)  1.023 ms\n2  8.8.8.8 (8.8.8.8)  15.421 ms",
+            "nslookup": "Server: 127.0.0.53\nAddress: 127.0.0.53#53\nNon-authoritative answer: Name: google.com Address: 142.250.190.46",
+            "dig": ";; ANSWER SECTION:\ngoogle.com.  299 IN A 142.250.190.46",
+            "curl": "HTTP/1.1 200 OK\nContent-Type: text/html\nServer: gws",
+            "wget": "--2026-04-23--  http://file.zip\nConnecting... connected.\nHTTP request sent, awaiting response... 200 OK",
+            "ps": "  PID TTY          TIME CMD\n 1520 pts/0    00:00:00 bash\n 1542 pts/0    00:00:00 ps",
+            "top": "top - 21:17:00 up 1 day, 2:30, 1 user, load average: 0.05, 0.02, 0.00",
+            "kill": "Processo encerrado.",
+            "free": "              total        used        free      shared  buff/cache   available\nMem:        8192000     2048000     4096000      256000     2048000     5800000",
+            "uname": "Linux debian-server 6.1.0-18-amd64 #1 SMP PREEMPT_DYNAMIC",
+            "uptime": " 21:17:15 up 12:45,  1 user,  load average: 0.12, 0.08, 0.05",
+            "history": "  1  ls\n  2  sudo apt update\n  3  whoami\n  4  ping google.com",
+            "date": new Date().toLocaleString('pt-PT'),
+            "cal": "     Abril 2026     \nDo Se Te Qu Qu Se Sá\n          1  2  3  4\n 5  6  7  8  9 10 11\n12 13 14 15 16 17 18\n19 20 21 22 23 24 25\n26 27 28 29 30",
+            "whoami": "user_linux_pro",
+            "help": "Comandos disponíveis:\nFicheiros: ls, pwd, cd, mkdir, rm, touch, cat...\nRede: ping, ifconfig, ip, curl, wget...\nSistema: ps, top, kill, free, whoami, clear, exit",
+            "clear": "CLEAR",
+            "exit": "EXIT"
+        };
+
+        const categorias = {
+            "fs": ["ls", "pwd", "cd", "mkdir", "rm", "cp", "mv", "touch", "cat", "chmod", "df"],
+            "net": ["ping", "ip", "ifconfig", "netstat", "traceroute", "nslookup", "curl", "wget"],
+            "util": ["ps", "top", "kill", "free", "uname", "uptime", "whoami", "date", "cal", "clear", "exit"]
+        };
+
+        function renderizarComandos() {
+            Object.keys(categorias).forEach(cat => {
+                const container = document.getElementById(`cmds-${cat}`);
+                categorias[cat].forEach(cmd => {
+                    const span = document.createElement("span");
+                    span.className = "cmd-badge";
+                    span.innerText = cmd;
+                    span.onclick = () => {
+                        const input = document.getElementById("comandoInput");
+                        input.value = cmd;
+                        input.focus();
+                    };
+                    container.appendChild(span);
+                });
+            });
+        }
+        renderizarComandos();
+
+        let auditoriaLog = ["--- LINUX SYS LOG ---"];
+        const logViewEl = document.getElementById("log-view");
+
+        function registrarLog(comando, status) {
+            let dataStr = new Date().toLocaleTimeString();
+            auditoriaLog.push(`[${dataStr}] ${comando} (${status})`);
+            
+            let logHtml = `
+                <div class="log-entry">
+                    <span class="log-time">${dataStr}</span>
+                    <span class="log-cmd">${comando}</span>
+                </div>
+            `;
+            if (logViewEl.innerText.includes("A aguardar")) logViewEl.innerHTML = "";
+            logViewEl.innerHTML += logHtml;
+            logViewEl.scrollTop = logViewEl.scrollHeight;
+        }
+
+        function limparLog() {
+            logViewEl.innerHTML = `<div style="color: var(--text-dim); font-size: 12px;">Logs limpos.</div>`;
+        }
+
+        function baixarLog() {
+            let blob = new Blob([auditoriaLog.join("\n")], { type: "text/plain" });
+            let link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `syslog_linux.log`;
+            link.click();
+        }
+
+        const inputEl = document.getElementById("comandoInput");
+        const outputEl = document.getElementById("output");
+        const terminalView = document.getElementById("terminal-view");
+
+        inputEl.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+                const fullCmd = inputEl.value.trim();
+                if (!fullCmd) return;
+                const cmd = fullCmd.split(" ")[0].toLowerCase();
+
+                outputEl.innerHTML += `<div class="linha"><span class="prompt-text"><span class="user-at-host">user@linux</span>:<span class="path-text">~</span>$</span> ${fullCmd}</div>`;
+
+                if (cmd === "clear") {
+                    outputEl.innerHTML = "";
+                    registrarLog(fullCmd, "CLEAR");
+                } else if (cmd === "exit") {
+                    outputEl.innerHTML += `<div class="linha" style="color: var(--accent-red);">logout</div>`;
+                    inputEl.disabled = true;
+                    registrarLog(fullCmd, "LOGOUT");
+                } else if (comandosRespostas[cmd]) {
+                    outputEl.innerHTML += `<div class="linha">${comandosRespostas[cmd]}</div>`;
+                    registrarLog(fullCmd, "OK");
+                } else {
+                    outputEl.innerHTML += `<div class="linha" style="color: #fff">${cmd}: command not found</div>`;
+                    registrarLog(fullCmd, "FAIL");
+                }
+
+                inputEl.value = "";
+                terminalView.scrollTop = terminalView.scrollHeight;
+            }
+        });
+
+        function focarInput() { if(!inputEl.disabled) inputEl.focus(); }
+    </script>
+</body>
+</html>
